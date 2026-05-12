@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PNIC 2026 — Sistema de votación fácil</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+:root{
+  --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-background-primary:#ffffff;
+  --color-background-secondary:#F5F7FA;
+  --color-background-tertiary:#EEF2F6;
+  --color-text-primary:#17212B;
+  --color-text-secondary:#5D6875;
+  --color-border-primary:#9AA7B4;
+  --color-border-secondary:#CDD5DF;
+  --color-border-tertiary:#E3E8EF;
+  --border-radius-md:10px;
+  --border-radius-lg:16px;
+}
+body{background:var(--color-background-tertiary);color:var(--color-text-primary);min-height:100vh}
+button,input,textarea{font:inherit}
+input{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:8px 10px;background:#fff;color:var(--color-text-primary)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.easy-hero{background:linear-gradient(135deg,#0F6E56,#1D9E75);color:white;border-radius:18px;padding:16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 8px 24px rgba(15,110,86,.18)}
+.easy-hero h1{font-size:22px;line-height:1.1;margin:2px 0 5px}.easy-hero p{font-size:13px;opacity:.94;line-height:1.45}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.86;font-weight:700}
+.easy-hero .btn{background:#fff;color:#0F6E56;border-color:#fff}.tip-box{background:#F0F7FF;border:0.5px solid #B6D8FF;color:#164B7B;border-radius:var(--border-radius-md);padding:9px 11px;font-size:12px;line-height:1.45;margin-bottom:10px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:#0F6E56;color:white;padding:10px 14px;border-radius:999px;font-size:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:all .18s;z-index:9999}#toast.show{opacity:1;transform:translate(-50%,0)}
+.btn:focus-visible,.jbtn:focus-visible,.cat-row:focus-visible,.star:focus-visible{outline:3px solid #B6D8FF;outline-offset:2px}.star{min-width:34px;min-height:34px}.jbtn,.cat-row,.export-card,.inv-card{box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.inv-card.pulse{animation:pulseCard 1.2s ease}@keyframes pulseCard{0%,100%{box-shadow:0 0 0 rgba(29,158,117,0)}45%{box-shadow:0 0 0 4px rgba(29,158,117,.22)}}
+@media (max-width:680px){.screen{padding:10px!important}.hdr{position:sticky;top:0;z-index:20}.hdr-btns{width:100%;margin-left:0}.hdr-btns .btn{flex:1;justify-content:center}.jgrid,.export-grid,.metric-row{grid-template-columns:1fr!important}.easy-hero{align-items:flex-start;flex-direction:column}.ponder-row{align-items:flex-start;flex-wrap:wrap}.ponder-label{width:100%!important}.stars{gap:5px;flex-wrap:wrap}.star{width:42px;height:42px;font-size:14px}.inv-card{padding:12px!important}.score-row{position:sticky;bottom:8px;box-shadow:0 8px 24px rgba(16,24,40,.12)}}
+@media print{.hdr,.btn,#toast,.easy-hero,.tip-box{display:none!important}.screen{display:block!important;max-width:none!important}.card,.inv-card{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.app{background:var(--color-background-tertiary)}
+.hdr{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);padding:11px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{width:32px;height:32px;border-radius:var(--border-radius-md);background:#1D9E75;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo i{color:#fff;font-size:16px}
+.hdr-title{font-size:14px;font-weight:500;color:var(--color-text-primary)}
+.hdr-sub{font-size:11px;color:var(--color-text-secondary)}
+.hdr-btns{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.btn{padding:6px 12px;font-size:12px;font-weight:500;border-radius:var(--border-radius-md);cursor:pointer;font-family:var(--font-sans);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);display:inline-flex;align-items:center;gap:4px;transition:background .12s;white-space:nowrap}
+.btn:hover{background:var(--color-background-secondary)}
+.btn-green{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.btn-green:hover{background:#0F6E56}
+.btn-blue{background:#185FA5;color:#fff;border-color:#185FA5}
+.btn-blue:hover{background:#0C447C}
+.screen{display:none;padding:14px;max-width:700px;margin:0 auto}
+.screen.on{display:block}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px;margin-bottom:10px}
+.slabel{font-size:11px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.jgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.jbtn{padding:11px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);background:var(--color-background-primary);cursor:pointer;text-align:left;transition:all .12s}
+.jbtn:hover{background:var(--color-background-secondary)}
+.cat-row{padding:11px 13px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);background:var(--color-background-primary);cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:all .12s;margin-bottom:6px}
+.cat-row:hover{border-color:var(--color-border-primary);background:var(--color-background-secondary)}
+.cat-row.done{border-color:#1D9E75}
+.pill{font-size:11px;padding:2px 9px;border-radius:99px;font-weight:500}
+.pill-done{background:#E1F5EE;color:#0F6E56}
+.pill-pend{background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.inv-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:13px;margin-bottom:9px;background:var(--color-background-primary)}
+.inv-card.done{border-color:#1D9E75}
+.rdot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;flex-shrink:0}
+.r1{background:#FAEEDA;color:#633806}.r2{background:#F1EFE8;color:#444441}.r3{background:#FAECE7;color:#712B13}
+.stars{display:flex;gap:3px}
+.star{width:28px;height:28px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--color-text-secondary);transition:all .1s;font-weight:500}
+.star.on{background:#FAEEDA;border-color:#EF9F27;color:#633806}
+.obs{width:100%;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:6px 8px;font-size:11px;font-family:var(--font-sans);color:var(--color-text-primary);background:var(--color-background-primary);resize:vertical;min-height:40px;margin-top:4px}
+.score-row{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:9px 11px;display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.metric{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:9px 11px}
+.metric .v{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.metric .l{font-size:11px;color:var(--color-text-secondary);margin-top:1px}
+.alert-box{background:#FAEEDA;border:0.5px solid #EF9F27;border-radius:var(--border-radius-md);padding:7px 10px;font-size:11px;color:#633806;margin-bottom:7px}
+.ponder-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ponder-label{font-size:13px;color:var(--color-text-primary);width:130px;flex-shrink:0}
+.ponder-val{font-size:13px;font-weight:500;color:var(--color-text-primary);min-width:38px;text-align:right}
+.ponder-total{font-size:13px;font-weight:500;padding:6px 10px;border-radius:var(--border-radius-md)}
+.winner-row{background:#E1F5EE;border:0.5px solid #1D9E75;border-radius:var(--border-radius-md);padding:9px 13px;font-size:12px;color:#085041;margin-top:6px;display:flex;align-items:center;gap:8px}
+.delib-cat-btn{padding:6px 12px;font-size:12px;border-radius:99px;cursor:pointer;font-family:var(--font-sans);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);transition:all .12s;margin-bottom:4px}
+.delib-cat-btn.act{background:#185FA5;color:#fff;border-color:#185FA5}
+.rank-bar-bg{background:var(--color-background-secondary);border-radius:99px;height:7px;flex:1}
+.rank-bar-fill{height:7px;border-radius:99px;transition:width .4s}
+.tab-row{display:flex;gap:4px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:12px}
+.tab{padding:7px 13px;font-size:12px;cursor:pointer;border:none;background:transparent;color:var(--color-text-secondary);border-bottom:2px solid transparent;font-family:var(--font-sans);margin-bottom:-0.5px}
+.tab.act{color:#1D9E75;border-bottom-color:#1D9E75;font-weight:500}
+.export-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.export-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px;text-align:center;cursor:pointer;background:var(--color-background-primary);transition:all .12s}
+.export-card:hover{background:var(--color-background-secondary)}
+.export-card i{font-size:28px;margin-bottom:6px}
+.export-card .ect{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.export-card .ecs{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.url-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:11px;color:var(--color-text-secondary);word-break:break-all;font-family:var(--font-mono);margin-bottom:8px;line-height:1.5}
+.qr-outer{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0}
+.qr-frame{padding:10px;background:#fff;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);display:inline-block}
+</style>
+
+<h2 class="sr-only">PNIC 2026 — Sistema de votación para jurados con QR, ponderación configurable y exportación</h2>
+
+<div class="app">
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="hdr">
+  <div class="logo"><i class="ti ti-award" aria-hidden="true"></i></div>
+  <div>
+    <div class="hdr-title">Premio Nacional al Inventor 2026</div>
+    <div class="hdr-sub" id="hdr-pond"></div>
+  </div>
+  <div class="hdr-btns">
+    <button class="btn" onclick="go('config')"><i class="ti ti-settings" aria-hidden="true"></i> Config</button>
+    <button class="btn" onclick="go('qr')"><i class="ti ti-qrcode" aria-hidden="true"></i> QR</button>
+    <button class="btn btn-blue" onclick="go('delib')"><i class="ti ti-presentation" aria-hidden="true"></i> Deliberación</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="s-home" class="screen on">
+  <div class="easy-hero">
+    <div>
+      <div class="eyebrow">Modo fácil</div>
+      <h1>Evaluación PNIC 2026</h1>
+      <p>1) Selecciona tu nombre · 2) Evalúa cada categoría · 3) Revisa deliberación o exporta resultados.</p>
+    </div>
+    <button class="btn btn-green" onclick="go('qr')"><i class="ti ti-qrcode" aria-hidden="true"></i> Compartir acceso</button>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px">
+    <div style="font-size:15px;font-weight:500;color:var(--color-text-primary)">Seleccionar jurado</div>
+    <button class="btn" onclick="go('export')"><i class="ti ti-download" aria-hidden="true"></i> Exportar</button>
+  </div>
+  <div class="jgrid" id="jgrid"></div>
+  <div style="margin-top:8px" id="add-area">
+    <div id="aform" style="display:none;gap:6px;margin-bottom:6px">
+      <input type="text" id="new-name" placeholder="Nombre completo del jurado" style="flex:1;font-size:13px" />
+      <button class="btn btn-green" onclick="addJurado()">Agregar</button>
+    </div>
+    <button style="width:100%;padding:9px;border:0.5px dashed var(--color-border-secondary);border-radius:var(--border-radius-lg);background:transparent;cursor:pointer;font-size:12px;color:var(--color-text-secondary);font-family:var(--font-sans)" onclick="toggleAdd()">
+      <i class="ti ti-plus" aria-hidden="true"></i> Agregar jurado
+    </button>
+  </div>
+  <div style="margin-top:10px;background:var(--color-background-secondary);border-radius:var(--border-radius-lg);padding:10px 13px;font-size:11px;color:var(--color-text-secondary);line-height:1.7" id="home-pond-info"></div>
+</div>
+
+<!-- CONFIG -->
+<div id="s-config" class="screen">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+    <button class="btn" onclick="go('home')"><i class="ti ti-arrow-left" aria-hidden="true"></i> Inicio</button>
+    <div style="font-size:15px;font-weight:500;color:var(--color-text-primary)">Configuración</div>
+  </div>
+
+  <div class="card">
+    <div class="slabel">Ponderación de criterios</div>
+    <div class="ponder-row">
+      <div class="ponder-label">🌱 Ambiental</div>
+      <input type="range" min="0" max="100" step="1" id="sl-amb" oninput="updatePond()" style="flex:1" />
+      <div class="ponder-val" id="pv-amb">33</div><span style="font-size:12px;color:var(--color-text-secondary)">%</span>
+    </div>
+    <div class="ponder-row">
+      <div class="ponder-label">👥 Social</div>
+      <input type="range" min="0" max="100" step="1" id="sl-soc" oninput="updatePond()" style="flex:1" />
+      <div class="ponder-val" id="pv-soc">33</div><span style="font-size:12px;color:var(--color-text-secondary)">%</span>
+    </div>
+    <div class="ponder-row">
+      <div class="ponder-label">💡 Econ./Tec.</div>
+      <input type="range" min="0" max="100" step="1" id="sl-eco" oninput="updatePond()" style="flex:1" />
+      <div class="ponder-val" id="pv-eco">34</div><span style="font-size:12px;color:var(--color-text-secondary)">%</span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:0.5px solid var(--color-border-tertiary)">
+      <div style="font-size:12px;color:var(--color-text-secondary)">Total debe ser 100%</div>
+      <div class="ponder-total" id="pond-total" style="background:var(--color-background-secondary);color:var(--color-text-primary)">100%</div>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn" onclick="setPond(33,33,34)">Igual (33/33/34)</button>
+      <button class="btn" onclick="setPond(40,40,20)">Amb+Soc (40/40/20)</button>
+      <button class="btn" onclick="setPond(25,50,25)">Social (25/50/25)</button>
+      <button class="btn" onclick="setPond(20,30,50)">Tecnol. (20/30/50)</button>
+    </div>
+    <button class="btn btn-green" style="width:100%;justify-content:center;margin-top:10px;padding:9px" onclick="savePond()">
+      <i class="ti ti-check" aria-hidden="true"></i> Guardar ponderación
+    </button>
+    <div id="pond-msg" style="font-size:12px;color:#0F6E56;margin-top:6px;display:none">✓ Ponderación guardada correctamente</div>
+  </div>
+
+  <div class="card">
+    <div class="slabel">Gestión de jurados</div>
+    <div id="jurados-edit-list"></div>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <input type="text" id="cfg-new-name" placeholder="Nombre del nuevo jurado" style="flex:1;font-size:13px" />
+      <button class="btn btn-green" onclick="cfgAddJurado()">Agregar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="slabel">Restablecer datos</div>
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:8px">Elimina todos los votos registrados. Los jurados y ponderación se conservan.</div>
+    <button class="btn" style="color:#A32D2D;border-color:#F09595" onclick="resetVotos()">
+      <i class="ti ti-trash" aria-hidden="true"></i> Eliminar todos los votos
+    </button>
+  </div>
+</div>
+
+<!-- CATS -->
+<div id="s-cats" class="screen">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+    <button class="btn" onclick="go('home')"><i class="ti ti-arrow-left" aria-hidden="true"></i> Inicio</button>
+    <div>
+      <div style="font-size:14px;font-weight:500;color:var(--color-text-primary)" id="jname-disp"></div>
+      <div style="font-size:11px;color:var(--color-text-secondary)" id="jprog"></div>
+    </div>
+  </div>
+  <div id="cat-list"></div>
+</div>
+
+<!-- VOTE -->
+<div id="s-vote" class="screen">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+    <button class="btn" onclick="go('cats')"><i class="ti ti-arrow-left" aria-hidden="true"></i> Categorías</button>
+    <div style="font-size:14px;font-weight:500;color:var(--color-text-primary);flex:1" id="vote-cat-title"></div>
+    <button class="btn" onclick="scrollPending()"><i class="ti ti-target-arrow" aria-hidden="true"></i> Ir al pendiente</button>
+  </div>
+  <div class="tip-box"><strong>Tip:</strong> califica Ambiental, Social y Económico/Tecnológico de 1 a 5. El puntaje /100 se calcula automáticamente y se guarda al tocar cada número.</div>
+  <div id="vote-list"></div>
+  <button class="btn btn-green" style="width:100%;justify-content:center;padding:9px;margin-top:4px" onclick="go('cats')">
+    <i class="ti ti-check" aria-hidden="true"></i> Guardar y volver a categorías
+  </button>
+</div>
+
+<!-- DELIB -->
+<div id="s-delib" class="screen">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <button class="btn" onclick="go('home')"><i class="ti ti-arrow-left" aria-hidden="true"></i> Inicio</button>
+    <div style="font-size:14px;font-weight:500;color:var(--color-text-primary)">Vista de deliberación</div>
+    <button class="btn" onclick="renderDelib()"><i class="ti ti-refresh" aria-hidden="true"></i> Actualizar</button>
+  </div>
+  <div class="metric-row" id="delib-metrics"></div>
+  <div class="slabel">Categoría</div>
+  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px" id="delib-cat-tabs"></div>
+  <div id="delib-content"></div>
+</div>
+
+<!-- QR -->
+<div id="s-qr" class="screen">
+  <button class="btn" onclick="go('home')" style="margin-bottom:12px"><i class="ti ti-arrow-left" aria-hidden="true"></i> Inicio</button>
+
+  <div class="card">
+    <div class="slabel">URL de acceso móvil</div>
+    <div class="url-box" id="url-display"></div>
+    <button class="btn" onclick="copyURL()"><i class="ti ti-copy" aria-hidden="true"></i> Copiar enlace</button>
+    <span id="copy-msg" style="font-size:11px;color:#0F6E56;margin-left:8px;display:none">✓ Copiado</span>
+  </div>
+
+  <div class="card">
+    <div class="slabel">Código QR — escanear para votar</div>
+    <div class="qr-outer">
+      <div class="qr-frame">
+        <div id="qr-target"></div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:3px">Apunta la cámara para abrir en tu celular</div>
+        <div style="font-size:11px;color:var(--color-text-secondary)">Compatible con Android e iOS sin instalar nada</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="slabel">Instrucciones para jurados</div>
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <div style="display:flex;align-items:flex-start;gap:9px"><div style="width:20px;height:20px;border-radius:50%;background:#1D9E75;color:#fff;font-size:10px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div><div style="font-size:12px;color:var(--color-text-primary)">Escanea el QR o copia el enlace y ábrelo en tu celular o computador</div></div>
+      <div style="display:flex;align-items:flex-start;gap:9px"><div style="width:20px;height:20px;border-radius:50%;background:#1D9E75;color:#fff;font-size:10px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div><div style="font-size:12px;color:var(--color-text-primary)">Selecciona tu nombre en la lista de jurados</div></div>
+      <div style="display:flex;align-items:flex-start;gap:9px"><div style="width:20px;height:20px;border-radius:50%;background:#1D9E75;color:#fff;font-size:10px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</div><div style="font-size:12px;color:var(--color-text-primary)">Califica cada invento de 1 a 5 en los 3 criterios. Los votos se guardan automáticamente</div></div>
+      <div style="display:flex;align-items:flex-start;gap:9px"><div style="width:20px;height:20px;border-radius:50%;background:#1D9E75;color:#fff;font-size:10px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0">4</div><div style="font-size:12px;color:var(--color-text-primary)">El panel de deliberación muestra resultados en tiempo real para la junta de selección</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT -->
+<div id="s-export" class="screen">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+    <button class="btn" onclick="go('home')"><i class="ti ti-arrow-left" aria-hidden="true"></i> Inicio</button>
+    <div style="font-size:15px;font-weight:500;color:var(--color-text-primary)">Exportar resultados</div>
+  </div>
+
+  <div class="export-grid">
+    <div class="export-card" onclick="exportCSV()">
+      <i class="ti ti-file-spreadsheet" style="color:#1D9E75" aria-hidden="true"></i>
+      <div class="ect">CSV / Excel</div>
+      <div class="ecs">Compatible con Excel y Google Sheets</div>
+    </div>
+    <div class="export-card" onclick="exportExcelHTML()">
+      <i class="ti ti-table" style="color:#185FA5" aria-hidden="true"></i>
+      <div class="ect">Excel (HTML)</div>
+      <div class="ecs">Abre directamente en Excel con formato</div>
+    </div>
+    <div class="export-card" onclick="exportPDF()">
+      <i class="ti ti-file-type-pdf" style="color:#D85A30" aria-hidden="true"></i>
+      <div class="ect">PDF</div>
+      <div class="ecs">Reporte completo para imprimir</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:10px">
+    <div class="slabel">Respaldo de datos</div>
+    <div class="tip-box" style="margin-bottom:8px">Descarga una copia JSON para guardar o trasladar la votación a otro equipo.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" onclick="exportJSON()"><i class="ti ti-database-export" aria-hidden="true"></i> Descargar respaldo JSON</button>
+      <label class="btn" for="import-json"><i class="ti ti-database-import" aria-hidden="true"></i> Cargar respaldo</label>
+      <input id="import-json" type="file" accept="application/json" style="display:none" onchange="importJSON(this.files[0])" />
+    </div>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <div class="slabel">Vista previa del consolidado</div>
+    <div id="export-preview"></div>
+  </div>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const CATS=[
+  {id:'industria',nom:'Industria',col:'#185FA5'},
+  {id:'inventor',nom:'Inventor individual',col:'#1D9E75'},
+  {id:'investigacion',nom:'Investigación',col:'#7F77DD'},
+  {id:'juvenil',nom:'Juvenil',col:'#EF9F27'},
+  {id:'mipes',nom:'MiPes',col:'#D85A30'},
+  {id:'mujeres',nom:'Mujeres inventoras',col:'#D4537E'}
+];
+const INV={
+  industria:[
+    {id:66,r:1,t:'Humedal artificial con retrolavado para lixiviados',e:'Bioagrícola del Llano SA - BIC',d:'Humedal artificial subsuperficial para tratar lixiviados de rellenos sanitarios, con red interna en espina de pescado que permite retrolavados sin detener el flujo.',v:'https://youtu.be/9vcuc8rDMPA',a:'Inventores en patente y postulación no coinciden.'},
+    {id:56,r:2,t:'Máquina para levantamiento y transporte de elementos',e:'COTECMAR',d:'Máquina modular portátil para levantar y trasladar objetos pesados. Puede operar sin electricidad mediante malacates manuales.',v:'',a:''},
+    {id:123,r:3,t:'Sistema dual para secado e incineración de biosólidos (PTAR)',e:'Empresa de Acueducto y Alcantarillado de Bogotá',d:'Sistema que alterna entre biosólido seco o cenizas, autosuficiente energéticamente. Reduce el volumen de biosólidos hasta un 90%.',v:'https://www.youtube.com/watch?v=dqKrFRhwCq4',a:''}
+  ],
+  inventor:[
+    {id:6,r:1,t:'Válvula Ecológica para Motores (Diésel/Gasolina)',e:'Ricardo Aldana Monroy',d:'Válvula de paso de aire que equilibra las proporciones de aire y combustible, mitigando la combustión incompleta en altitudes elevadas.',v:'https://youtu.be/x8a0rFWyV_M',a:''},
+    {id:100,r:2,t:'Dispositivo para almacenamiento temporal de residuos sólidos',e:'Javier Carreño Ortiz',d:'Dispositivo mecánico que permite el vaciado rápido y seguro de residuos al camión recolector mediante sistema de pivote.',v:'https://youtu.be/xnpRiCEqPoc',a:''},
+    {id:47,r:3,t:'Válvula de Oclusión Giratoria para Traqueostomía (OIQ)',e:'Oscar Iván Quintero Osorio, Diana Marcela Osorio',d:'Dispositivo médico con mecanismo rotacional de 180° que modifica la dirección del flujo respiratorio según necesidades terapéuticas.',v:'https://youtu.be/vnj7BI1dXEg',a:'Titularidad compartida con Fundación Valle del Lili.'}
+  ],
+  investigacion:[
+    {id:42,r:1,t:'Prueba de tamizaje para predicción temprana de preeclampsia (PreteP)',e:'Pontificia Universidad Javeriana',d:'Prueba de sangre que identifica riesgo de preeclampsia desde la semana 8 de gestación por PCR en tiempo real. Sensibilidad cercana al 100%.',v:'https://www.youtube.com/watch?v=ns1GluL5Bi4',a:''},
+    {id:65,r:2,t:'Sistema de tratamiento de aguas residuales en núcleos descentralizados',e:'Universidad de Santander',d:'Método de PTAR para pequeñas poblaciones y zonas rurales, con bajos costos de construcción, operación y mantenimiento.',v:'https://youtu.be/CXwYekjvtd8',a:''},
+    {id:107,r:3,t:'Plato desechable biodegradable de harina de yuca',e:'Universidad del Cauca',d:'Material compuesto por extrusión doble tornillo a partir de harina de yuca y fibra de fique, con recubrimiento hidrocoloide para envases de alimentos.',v:'',a:'Video no responde las preguntas del Anexo 1.'}
+  ],
+  juvenil:[
+    {id:13,r:1,t:'BIO-BLOX: Sistema bioclimático robotizado',e:'Oscar Santiago Fragozo Fuentes',d:'Bloques macroporosos de plástico reciclado marino con autolimpieza robótica solar para drenaje urbano permanente.',v:'https://www.youtube.com/watch?v=p8gzKJcCt0g',a:''},
+    {id:5,r:2,t:'Determinación electroquímica de EDTA en cacao por cronoamperometría',e:'Cristal Carvajal Giraldo',d:'Método electroquímico sensitivo para determinar concentración de EDTA en cacao con electrodo recubierto de HAP.',v:'',a:''},
+    {id:22,r:3,t:'Máquina de terapia pasiva para muñeca',e:'Danny Santiago Espitia Velasco',d:'Máquina automatizada para terapia de muñeca con configuración de velocidad, repeticiones y descansos.',v:'https://youtube.com/shorts/DzyLMtcgB_k',a:''}
+  ],
+  mipes:[
+    {id:78,r:1,t:'Sistema de extracción subcrítica de compuestos bioactivos de plantas',e:'Ki Natural Science S.A.S',d:'Método y dispositivo para extracción de compuestos activos con gas licuado presurizado a bajas presiones.',v:'https://youtu.be/VnzMO_NaPkE',a:'Titular e inventores difieren del nombre empresarial postulante.'},
+    {id:108,r:2,t:'Conversión de alcantarillado en sistemas de tratamiento de aguas residuales',e:'AMBBIO COLOMBIA S.A.S',d:'Uso de biotecnología con dosificadores en la red de alcantarillado para tratamiento de aguas residuales.',v:'https://youtu.be/pcd7bQw6tXQ',a:''},
+    {id:144,r:3,t:'Prenda íntima de compresión con ajuste anatómico diferenciado',e:'SILUTEX S.A.S',d:'Sistema de compresión con canal de posición y bolsa de separación individual, ajuste graduable para personas trans.',v:'https://youtu.be/scjYJSV8l4w',a:''}
+  ],
+  mujeres:[
+    {id:50,r:1,t:'Sistema UV/H₂O₂/Cl₂ electroquímico para desinfección de aguas',e:'Universidad Antonio Nariño',d:'Celda electroquímica con ánodo de óxido de manganeso y carbono + fuente UV. Elimina patógenos en 2–15 min con 99% eficiencia.',v:'https://www.youtube.com/watch?v=5me_rnnZwE0',a:''},
+    {id:111,r:2,t:'CITOBOT: IA para tamizaje de cáncer de cuello uterino',e:'Marcela Arrivillaga Quintero',d:'Sistema con cámara endoscópica y modelo de IA que estratifica riesgo de lesiones precancerosas. Opera sin internet en zonas rurales.',v:'',a:'9 inventores, 5 son mujeres. Patente Universidad Javeriana Cali.'},
+    {id:142,r:3,t:'AIREO: Dispositivo intranasal para reducción de contaminantes',e:'Eliana Zapata Ruiz',d:'Dispositivo intranasal con filtros de grafeno y carbono activado que retiene PM1.0 y PM2.5. Filtros reutilizables.',v:'https://youtu.be/sEwSOk04wGk',a:'Video no responde preguntas del Anexo 1.'}
+  ]
+};
+
+let ST={jurados:['Jurado 1','Jurado 2','Jurado 3'],cur:null,cat:null,pond:{amb:33,soc:33,eco:34},votos:{}};
+let addOpen=false;
+let delibCat='industria';
+let qrGenerated=false;
+
+const STORAGE_KEY='pnic2026v3';
+let saveTimer=null;
+function markSaved(msg='Guardado automáticamente'){
+  const t=document.getElementById('toast');
+  if(!t)return;
+  t.textContent='✓ '+msg;
+  t.classList.add('show');
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>t.classList.remove('show'),1400);
+}
+async function loadST(){
+  try{
+    if(window.storage){
+      const r=await window.storage.get(STORAGE_KEY);
+      if(r&&r.value){ST=JSON.parse(r.value);return;}
+    }
+  }catch(e){}
+  try{
+    const v=localStorage.getItem(STORAGE_KEY);
+    if(v)ST=JSON.parse(v);
+  }catch(e){}
+}
+async function saveST(){
+  const payload=JSON.stringify(ST);
+  try{localStorage.setItem(STORAGE_KEY,payload);}catch(e){}
+  try{if(window.storage)await window.storage.set(STORAGE_KEY,payload);}catch(e){}
+}
+
+function sc(v){
+  if(!v.amb&&!v.soc&&!v.eco)return 0;
+  const p=ST.pond;
+  return +((v.amb*(p.amb/100)+v.soc*(p.soc/100)+v.eco*(p.eco/100))*20).toFixed(1);
+}
+function getV(j,c,id){return ST.votos[j]?.[c]?.[id]||{amb:0,soc:0,eco:0,oa:'',os:'',oe:''};}
+function setV(j,c,id,k,val){
+  if(!ST.votos[j])ST.votos[j]={};
+  if(!ST.votos[j][c])ST.votos[j][c]={};
+  if(!ST.votos[j][c][id])ST.votos[j][c][id]={amb:0,soc:0,eco:0,oa:'',os:'',oe:''};
+  ST.votos[j][c][id][k]=val;
+  saveST();
+  markSaved('Voto guardado');
+  updScore(id);
+  updCard(id,j,c);
+}
+function catDone(j,c){return INV[c].every(i=>{const v=getV(j,c,i.id);return v.amb&&v.soc&&v.eco;});}
+
+function go(s){
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));
+  document.getElementById('s-'+s).classList.add('on');
+  if(s==='home'){renderHome();updateHdrPond();}
+  if(s==='cats')renderCats();
+  if(s==='delib')renderDelib();
+  if(s==='qr')renderQR();
+  if(s==='config')renderConfig();
+  if(s==='export'){renderExport();}
+}
+
+function updateHdrPond(){
+  const p=ST.pond;
+  document.getElementById('hdr-pond').textContent=`Ponderación: Amb ${p.amb}% · Soc ${p.soc}% · Eco ${p.eco}%`;
+  document.getElementById('home-pond-info').innerHTML=`<strong style="color:var(--color-text-primary)">Escala:</strong> 1 Insuficiente · 2 Bajo · 3 Medio · 4 Alto · 5 Sobresaliente<br><strong style="color:var(--color-text-primary)">Ponderación activa:</strong> Ambiental ${p.amb}% · Social ${p.soc}% · Económico/Tecnológico ${p.eco}%`;
+}
+
+function renderHome(){
+  const g=document.getElementById('jgrid');
+  const cols=['#185FA5','#1D9E75','#7F77DD','#D85A30','#D4537E','#634AB7'];
+  const ini=n=>n.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  g.innerHTML=ST.jurados.map((j,i)=>{
+    const done=CATS.filter(c=>catDone(j,c.id)).length;
+    const pct=Math.round(done/CATS.length*100);
+    return `<button class="jbtn" onclick="selJ('${j.replace(/'/g,"\\'")}')">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
+        <div style="width:24px;height:24px;border-radius:50%;background:${cols[i%cols.length]}22;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:500;color:${cols[i%cols.length]}">${ini(j)}</div>
+        <div style="font-size:13px;font-weight:500;color:var(--color-text-primary)">${j}</div>
+      </div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:5px">${done}/${CATS.length} categorías completas</div>
+      <div style="height:3px;background:var(--color-background-secondary);border-radius:99px"><div style="height:3px;background:#1D9E75;border-radius:99px;width:${pct}%"></div></div>
+    </button>`;
+  }).join('');
+}
+
+function selJ(j){ST.cur=j;go('cats');}
+
+function renderCats(){
+  document.getElementById('jname-disp').textContent=ST.cur;
+  const done=CATS.filter(c=>catDone(ST.cur,c.id)).length;
+  document.getElementById('jprog').textContent=`${done}/${CATS.length} categorías evaluadas`;
+  document.getElementById('cat-list').innerHTML=CATS.map(c=>{
+    const isDone=catDone(ST.cur,c.id);
+    const voted=INV[c.id].filter(i=>{const v=getV(ST.cur,c.id,i.id);return v.amb&&v.soc&&v.eco;}).length;
+    return `<div class="cat-row ${isDone?'done':''}" onclick="selCat('${c.id}')">
+      <div>
+        <div style="font-size:13px;font-weight:500;color:var(--color-text-primary)">${c.nom}</div>
+        <div style="font-size:11px;color:var(--color-text-secondary)">${voted}/${INV[c.id].length} inventos evaluados</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:7px">
+        <span class="pill ${isDone?'pill-done':'pill-pend'}">${isDone?'✓ Completo':'Pendiente'}</span>
+        <i class="ti ti-chevron-right" style="color:var(--color-text-secondary);font-size:13px" aria-hidden="true"></i>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selCat(c){ST.cat=c;renderVote();go('vote');}
+
+function renderVote(){
+  const cat=CATS.find(c=>c.id===ST.cat);
+  document.getElementById('vote-cat-title').textContent=cat.nom;
+  document.getElementById('vote-list').innerHTML=INV[ST.cat].map(inv=>{
+    const v=getV(ST.cur,ST.cat,inv.id);
+    const s=sc(v);
+    const voted=v.amb&&v.soc&&v.eco;
+    return `<div class="inv-card ${voted?'done':''}" id="ic-${inv.id}">
+      <div style="display:flex;align-items:flex-start;gap:7px;margin-bottom:7px">
+        <div class="rdot r${inv.r}">${inv.r}°</div>
+        <div><div style="font-size:12px;font-weight:500;color:var(--color-text-primary);line-height:1.4">${inv.t}</div>
+        <div style="font-size:10px;color:var(--color-text-secondary);margin-top:1px">${inv.e}</div></div>
+      </div>
+      ${inv.a?`<div class="alert-box"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ${inv.a}</div>`:''}
+      <div style="font-size:11px;color:var(--color-text-secondary);background:var(--color-background-secondary);padding:7px 9px;border-radius:var(--border-radius-md);margin-bottom:8px;line-height:1.5">${inv.d}</div>
+      ${inv.v?`<a href="${inv.v}" style="font-size:11px;color:#185FA5;text-decoration:none;display:inline-flex;align-items:center;gap:3px;margin-bottom:8px"><i class="ti ti-brand-youtube" aria-hidden="true"></i> Ver video</a>`:''}
+      <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:9px">
+        ${dRow('🌱','Ambiental','amb',inv.id,v.amb,v.oa)}
+        ${dRow('👥','Social','soc',inv.id,v.soc,v.os)}
+        ${dRow('💡','Econ./Tec.','eco',inv.id,v.eco,v.oe)}
+      </div>
+      <div class="score-row" id="sc-${inv.id}">
+        <div><div style="font-size:11px;color:var(--color-text-secondary)">Puntaje ponderado (${ST.pond.amb}/${ST.pond.soc}/${ST.pond.eco})</div>
+        <div style="font-size:17px;font-weight:500;color:var(--color-text-primary)">${s>0?s+' / 100':'— / 100'}</div></div>
+        <div style="font-size:11px;color:${voted?'#1D9E75':'var(--color-text-secondary)'}">${voted?'✓ Evaluado':'Pendiente'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function dRow(em,lbl,k,id,cur,obs){
+  const j=ST.cur.replace(/'/g,"\\'");
+  const c=ST.cat;
+  return `<div style="margin-bottom:7px">
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+      <div style="font-size:11px;color:var(--color-text-secondary);width:85px">${em} ${lbl}</div>
+      <div class="stars" id="st-${k}-${id}">${[1,2,3,4,5].map(n=>`<button class="star ${cur>=n?'on':''}" onclick="setV('${j}','${c}',${id},'${k}',${n});hlStars('${k}',${id},${n})">${n}</button>`).join('')}</div>
+    </div>
+    <textarea class="obs" placeholder="Observación (opcional)" onchange="setV('${j}','${c}',${id},'o${k[0]}',this.value)">${obs}</textarea>
+  </div>`;
+}
+
+function hlStars(k,id,val){
+  const c=document.getElementById(`st-${k}-${id}`);
+  if(c)c.querySelectorAll('.star').forEach((b,i)=>b.classList.toggle('on',i<val));
+}
+function updScore(id){
+  const v=getV(ST.cur,ST.cat,id);
+  const s=sc(v);
+  const el=document.getElementById(`sc-${id}`);
+  if(!el)return;
+  const voted=v.amb&&v.soc&&v.eco;
+  el.innerHTML=`<div><div style="font-size:11px;color:var(--color-text-secondary)">Puntaje ponderado (${ST.pond.amb}/${ST.pond.soc}/${ST.pond.eco})</div>
+    <div style="font-size:17px;font-weight:500;color:var(--color-text-primary)">${s>0?s+' / 100':'— / 100'}</div></div>
+    <div style="font-size:11px;color:${voted?'#1D9E75':'var(--color-text-secondary)'}">${voted?'✓ Evaluado':'Pendiente'}</div>`;
+}
+function updCard(id,j,c){
+  const el=document.getElementById(`ic-${id}`);
+  if(el){const v=getV(j,c,id);el.classList.toggle('done',!!(v.amb&&v.soc&&v.eco));}
+}
+
+function renderDelib(){
+  const total=ST.jurados.reduce((a,j)=>a+CATS.filter(c=>catDone(j,c.id)).length,0);
+  const pct=Math.round(total/(ST.jurados.length*CATS.length)*100);
+  document.getElementById('delib-metrics').innerHTML=`
+    <div class="metric"><div class="v">${ST.jurados.length}</div><div class="l">Jurados</div></div>
+    <div class="metric"><div class="v">${total}</div><div class="l">Categorías evaluadas</div></div>
+    <div class="metric"><div class="v">${pct}%</div><div class="l">Progreso total</div></div>`;
+  document.getElementById('delib-cat-tabs').innerHTML=CATS.map(c=>
+    `<button class="delib-cat-btn ${c.id===delibCat?'act':''}" onclick="swDelibCat('${c.id}')">${c.nom}</button>`).join('');
+  renderDelibCat();
+}
+
+function swDelibCat(c){delibCat=c;renderDelib();}
+
+function renderDelibCat(){
+  const invs=INV[delibCat];
+  const cat=CATS.find(c=>c.id===delibCat);
+  const rows=invs.map(inv=>{
+    const scores=ST.jurados.map(j=>sc(getV(j,delibCat,inv.id)));
+    const valid=scores.filter(s=>s>0);
+    const avg=valid.length?+(valid.reduce((a,b)=>a+b,0)/valid.length).toFixed(1):0;
+    return {inv,scores,avg};
+  }).sort((a,b)=>b.avg-a.avg);
+  const maxAvg=Math.max(...rows.map(r=>r.avg),1);
+  const winner=rows[0];
+  let html='';
+  if(winner.avg>0){
+    html+=`<div class="winner-row"><i class="ti ti-trophy" aria-hidden="true" style="font-size:17px;color:#0F6E56"></i>
+      <div><div style="font-size:12px;font-weight:500">Ganador provisional: ${winner.inv.t}</div>
+      <div style="font-size:10px;margin-top:1px">${winner.inv.e} · Promedio: ${winner.avg} / 100</div></div></div>`;
+  }
+  rows.forEach((row,idx)=>{
+    const barW=row.avg>0?Math.round(row.avg/maxAvg*100):0;
+    const jScores=ST.jurados.map((j,ji)=>{
+      const s=row.scores[ji];
+      return `<span style="font-size:10px;padding:2px 6px;border-radius:99px;background:${s>0?cat.col+'22':'var(--color-background-secondary)'};color:${s>0?cat.col:'var(--color-text-secondary)'};font-weight:${s>0?'500':'400'}">${j}: ${s>0?s:'—'}</span>`;
+    }).join('');
+    html+=`<div style="margin-top:8px;padding:11px;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);${idx===0&&row.avg>0?'border-color:'+cat.col+';border-width:1px':''}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:7px;margin-bottom:5px">
+        <div style="display:flex;align-items:flex-start;gap:6px">
+          <div class="rdot r${row.inv.r}">${row.inv.r}°</div>
+          <div><div style="font-size:12px;font-weight:500;color:var(--color-text-primary)">${row.inv.t}</div>
+          <div style="font-size:10px;color:var(--color-text-secondary);margin-top:2px">${row.inv.e}</div></div>
+        </div>
+        <div style="font-size:19px;font-weight:500;color:${row.avg>0?cat.col:'var(--color-text-secondary)'};white-space:nowrap">${row.avg>0?row.avg:'—'}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:7px;margin:6px 0">
+        <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${barW}%;background:${cat.col}"></div></div>
+        <span style="font-size:10px;color:var(--color-text-secondary);min-width:28px">/ 100</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:3px">${jScores}</div>
+    </div>`;
+  });
+  html+=`<div class="card" style="margin-top:10px;padding:0;overflow:hidden">
+    <div style="padding:10px 12px;border-bottom:0.5px solid var(--color-border-tertiary)"><div class="slabel" style="margin:0">Tabla detallada — ${cat.nom}</div></div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed">
+      <thead><tr>
+        <th style="text-align:left;padding:7px 10px;font-weight:500;color:var(--color-text-secondary);border-bottom:0.5px solid var(--color-border-tertiary);width:38%">Invento</th>
+        ${ST.jurados.map(j=>`<th style="text-align:center;padding:7px 5px;font-weight:500;color:var(--color-text-secondary);border-bottom:0.5px solid var(--color-border-tertiary)">${j}</th>`).join('')}
+        <th style="text-align:center;padding:7px 5px;font-weight:500;color:var(--color-text-secondary);border-bottom:0.5px solid var(--color-border-tertiary)">Promedio</th>
+      </tr></thead>
+      <tbody>
+        ${invs.map(inv=>{
+          const scores=ST.jurados.map(j=>sc(getV(j,delibCat,inv.id)));
+          const valid=scores.filter(s=>s>0);
+          const avg=valid.length?(valid.reduce((a,b)=>a+b,0)/valid.length).toFixed(1):'—';
+          return `<tr><td style="padding:7px 10px;color:var(--color-text-primary);border-bottom:0.5px solid var(--color-border-tertiary)">#${inv.r} ${inv.t.substring(0,38)}${inv.t.length>38?'...':''}</td>
+            ${scores.map(s=>`<td style="text-align:center;padding:7px 5px;border-bottom:0.5px solid var(--color-border-tertiary);font-weight:${s>0?'500':'400'};color:${s>0?'var(--color-text-primary)':'var(--color-text-secondary)'}">${s>0?s:'—'}</td>`).join('')}
+            <td style="text-align:center;padding:7px 5px;border-bottom:0.5px solid var(--color-border-tertiary);font-weight:500;color:${avg!=='—'?cat.col:'var(--color-text-secondary)'}">${avg}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table></div>
+  </div>`;
+  document.getElementById('delib-content').innerHTML=html;
+}
+
+function renderConfig(){
+  const p=ST.pond;
+  document.getElementById('sl-amb').value=p.amb;
+  document.getElementById('sl-soc').value=p.soc;
+  document.getElementById('sl-eco').value=p.eco;
+  document.getElementById('pv-amb').textContent=p.amb;
+  document.getElementById('pv-soc').textContent=p.soc;
+  document.getElementById('pv-eco').textContent=p.eco;
+  updatePondTotal();
+  renderJuradosEdit();
+}
+
+function updatePond(){
+  const a=+document.getElementById('sl-amb').value;
+  const s=+document.getElementById('sl-soc').value;
+  const e=+document.getElementById('sl-eco').value;
+  document.getElementById('pv-amb').textContent=a;
+  document.getElementById('pv-soc').textContent=s;
+  document.getElementById('pv-eco').textContent=e;
+  updatePondTotal();
+}
+
+function updatePondTotal(){
+  const a=+document.getElementById('sl-amb').value;
+  const s=+document.getElementById('sl-soc').value;
+  const e=+document.getElementById('sl-eco').value;
+  const t=a+s+e;
+  const el=document.getElementById('pond-total');
+  el.textContent=t+'%';
+  el.style.background=t===100?'#E1F5EE':'#FCEBEB';
+  el.style.color=t===100?'#0F6E56':'#A32D2D';
+}
+
+function setPond(a,s,e){
+  document.getElementById('sl-amb').value=a;
+  document.getElementById('sl-soc').value=s;
+  document.getElementById('sl-eco').value=e;
+  updatePond();
+}
+
+function savePond(){
+  const a=+document.getElementById('sl-amb').value;
+  const s=+document.getElementById('sl-soc').value;
+  const e=+document.getElementById('sl-eco').value;
+  if(a+s+e!==100){alert('La suma debe ser 100%. Actualmente es '+(a+s+e)+'%.');return;}
+  ST.pond={amb:a,soc:s,eco:e};
+  saveST();
+  markSaved('Ponderación guardada');
+  const msg=document.getElementById('pond-msg');
+  msg.style.display='block';
+  setTimeout(()=>msg.style.display='none',2500);
+  updateHdrPond();
+}
+
+function renderJuradosEdit(){
+  const el=document.getElementById('jurados-edit-list');
+  el.innerHTML=ST.jurados.map((j,i)=>`
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+      <input type="text" value="${j}" style="flex:1;font-size:13px" onchange="renameJurado(${i},this.value)" />
+      ${ST.jurados.length>1?`<button class="btn" style="color:#A32D2D;border-color:#F09595" onclick="removeJurado(${i})"><i class="ti ti-trash" aria-hidden="true"></i></button>`:''}
+    </div>`).join('');
+}
+
+function renameJurado(i,val){
+  const old=ST.jurados[i];
+  ST.jurados[i]=val;
+  if(ST.votos[old]){ST.votos[val]=ST.votos[old];delete ST.votos[old];}
+  saveST();
+}
+
+function removeJurado(i){
+  if(!confirm('¿Eliminar este jurado y todos sus votos?'))return;
+  delete ST.votos[ST.jurados[i]];
+  ST.jurados.splice(i,1);
+  saveST();
+  markSaved('Jurado actualizado');
+  renderJuradosEdit();
+}
+
+function cfgAddJurado(){
+  const v=document.getElementById('cfg-new-name').value.trim();
+  if(!v)return;
+  if(!ST.jurados.includes(v))ST.jurados.push(v);
+  document.getElementById('cfg-new-name').value='';
+  saveST();
+  renderJuradosEdit();
+}
+
+function resetVotos(){
+  if(!confirm('¿Eliminar TODOS los votos? Esta acción no se puede deshacer.'))return;
+  ST.votos={};saveST();alert('Votos eliminados correctamente.');
+}
+
+function toggleAdd(){
+  addOpen=!addOpen;
+  const f=document.getElementById('aform');
+  f.style.display=addOpen?'flex':'none';
+  if(addOpen)document.getElementById('new-name').focus();
+}
+
+function addJurado(){
+  const v=document.getElementById('new-name').value.trim();
+  if(!v)return;
+  if(!ST.jurados.includes(v))ST.jurados.push(v);
+  saveST();
+  document.getElementById('new-name').value='';
+  addOpen=false;
+  document.getElementById('aform').style.display='none';
+  renderHome();
+}
+
+function renderQR(){
+  const url=window.location.href;
+  document.getElementById('url-display').textContent=url;
+  if(!qrGenerated){
+    document.getElementById('qr-target').innerHTML='';
+    try{
+      new QRCode(document.getElementById('qr-target'),{
+        text:url,width:200,height:200,
+        colorDark:'#000000',colorLight:'#ffffff',
+        correctLevel:QRCode.CorrectLevel.M
+      });
+      qrGenerated=true;
+    }catch(e){
+      document.getElementById('qr-target').innerHTML='<div style="width:200px;height:200px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--color-text-secondary);text-align:center;padding:10px">Copia el enlace de arriba y ábrelo en tu celular</div>';
+    }
+  }
+}
+
+function copyURL(){
+  const url=window.location.href;
+  navigator.clipboard.writeText(url).then(()=>{
+    const m=document.getElementById('copy-msg');
+    m.style.display='inline';
+    setTimeout(()=>m.style.display='none',2000);
+  });
+}
+
+function renderExport(){
+  let html='';
+  CATS.forEach(cat=>{
+    const invs=INV[cat.id];
+    html+=`<div style="margin-bottom:14px"><div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:5px;padding-bottom:4px;border-bottom:0.5px solid var(--color-border-tertiary)">${cat.nom}</div>`;
+    invs.forEach(inv=>{
+      const scores=ST.jurados.map(j=>sc(getV(j,cat.id,inv.id))).filter(s=>s>0);
+      const avg=scores.length?(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1):'—';
+      const voted=scores.length;
+      html+=`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px">
+        <span style="color:var(--color-text-secondary)">#${inv.r} ${inv.t.substring(0,45)}${inv.t.length>45?'...':''}</span>
+        <span style="display:flex;align-items:center;gap:8px">
+          <span style="color:var(--color-text-secondary);font-size:11px">${voted}/${ST.jurados.length} votos</span>
+          <strong style="color:${avg!=='—'?cat.col:'var(--color-text-secondary)'};min-width:30px;text-align:right">${avg}</strong>
+        </span>
+      </div>`;
+    });
+    html+='</div>';
+  });
+  document.getElementById('export-preview').innerHTML=html;
+}
+
+function exportCSV(){
+  const p=ST.pond;
+  let csv=`Premio Nacional al Inventor Colombiano 2026\nPonderación: Ambiental ${p.amb}% / Social ${p.soc}% / Económico-Tecnológico ${p.eco}%\nFecha de exportación: ${new Date().toLocaleString('es-CO')}\n\n`;
+  csv+='Categoría,Ranking,ID,Título de la invención,Entidad,';
+  csv+=ST.jurados.map(j=>`"${j} - Amb","${j} - Soc","${j} - Eco","${j} - Total /100"`).join(',')+',Promedio General,Ganador Categoría\n';
+  CATS.forEach(cat=>{
+    const rows=INV[cat.id].map(inv=>{
+      const tots=[];
+      let row=`"${cat.nom}",${inv.r},${inv.id},"${inv.t}","${inv.e}",`;
+      ST.jurados.forEach(j=>{
+        const v=getV(j,cat.id,inv.id);
+        const s=sc(v);
+        row+=`${v.amb||''},${v.soc||''},${v.eco||''},${s>0?s:''},`;
+        if(s>0)tots.push(s);
+      });
+      const avg=tots.length?(tots.reduce((a,b)=>a+b,0)/tots.length).toFixed(1):'';
+      row+=avg+',';
+      return {row,avg:+avg||0};
+    });
+    const maxAvg=Math.max(...rows.map(r=>r.avg));
+    rows.forEach(({row,avg},i)=>{csv+=row+(avg===maxAvg&&avg>0?'Ganador provisional':'')+'\n';});
+  });
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`PNIC_2026_Resultados_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+
+function exportExcelHTML(){
+  const p=ST.pond;
+  let html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+  <head><meta charset="UTF-8">
+  <style>
+    body{font-family:Calibri,Arial,sans-serif;font-size:11pt}
+    .hdr{background:#1D9E75;color:#fff;font-weight:bold;padding:4px 8px;text-align:center}
+    .cat{background:#185FA5;color:#fff;font-weight:bold}
+    .winner{background:#E1F5EE;color:#085041;font-weight:bold}
+    td,th{border:1px solid #ddd;padding:4px 7px;font-size:10pt}
+    th{background:#f5f5f5;font-weight:bold}
+    .num{text-align:center}
+  </style></head><body>
+  <h2 style="color:#1D9E75">Premio Nacional al Inventor Colombiano 2026</h2>
+  <p>Ponderación: Ambiental ${p.amb}% / Social ${p.soc}% / Económico-Tecnológico ${p.eco}%</p>
+  <p>Exportado: ${new Date().toLocaleString('es-CO')}</p><br>`;
+
+  CATS.forEach(cat=>{
+    html+=`<h3 style="color:#185FA5">${cat.nom}</h3>
+    <table><thead><tr>
+      <th>Ranking</th><th>Título de la invención</th><th>Entidad</th>
+      ${ST.jurados.map(j=>`<th class="num">${j} (Amb)</th><th class="num">${j} (Soc)</th><th class="num">${j} (Eco)</th><th class="num">${j} /100</th>`).join('')}
+      <th class="num">Promedio</th><th>Nota</th>
+    </tr></thead><tbody>`;
+    const rows=INV[cat.id].map(inv=>{
+      const tots=[];
+      ST.jurados.forEach(j=>{const s=sc(getV(j,cat.id,inv.id));if(s>0)tots.push(s);});
+      const avg=tots.length?(tots.reduce((a,b)=>a+b,0)/tots.length).toFixed(1):'';
+      return {inv,avg:+avg||0};
+    });
+    const maxAvg=Math.max(...rows.map(r=>r.avg));
+    rows.forEach(({inv,avg})=>{
+      const isWinner=avg===maxAvg&&avg>0;
+      html+=`<tr class="${isWinner?'winner':''}">
+        <td class="num">#${inv.r}</td><td>${inv.t}</td><td>${inv.e}</td>
+        ${ST.jurados.map(j=>{
+          const v=getV(j,cat.id,inv.id);
+          const s=sc(v);
+          return `<td class="num">${v.amb||''}</td><td class="num">${v.soc||''}</td><td class="num">${v.eco||''}</td><td class="num">${s>0?s:''}</td>`;
+        }).join('')}
+        <td class="num" style="font-weight:bold;color:${isWinner?'#085041':'#185FA5'}">${avg||'—'}</td>
+        <td>${isWinner?'✓ Ganador provisional':''}</td>
+      </tr>`;
+    });
+    html+='</tbody></table><br>';
+  });
+  html+='</body></html>';
+  const blob=new Blob([html],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`PNIC_2026_Resultados_${new Date().toISOString().slice(0,10)}.xls`;a.click();
+}
+
+function exportPDF(){
+  const p=ST.pond;
+  const fecha=new Date().toLocaleDateString('es-CO',{year:'numeric',month:'long',day:'numeric'});
+  let html=`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>PNIC 2026 - Resultados</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Arial,sans-serif;font-size:10pt;color:#222;padding:20px}
+    h1{font-size:16pt;color:#1D9E75;margin-bottom:4px}
+    h2{font-size:13pt;color:#185FA5;margin:16px 0 6px;padding-bottom:4px;border-bottom:2px solid #185FA5}
+    .meta{font-size:9pt;color:#666;margin-bottom:14px}
+    table{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:8.5pt}
+    th{background:#185FA5;color:#fff;padding:5px 7px;text-align:left;font-weight:bold}
+    td{padding:4px 7px;border-bottom:1px solid #eee}
+    tr:nth-child(even){background:#f9f9f9}
+    .winner-row{background:#E1F5EE !important;font-weight:bold;color:#085041}
+    .num{text-align:center}
+    .avg-high{color:#1D9E75;font-weight:bold}
+    .summary{background:#f0f8ff;border:1px solid #185FA5;border-radius:4px;padding:10px;margin-bottom:8px;font-size:9pt}
+    .footer{margin-top:20px;font-size:8pt;color:#999;text-align:center;border-top:1px solid #eee;padding-top:10px}
+    @media print{body{padding:10px}.no-print{display:none}}
+  </style></head><body>
+  <h1>Premio Nacional al Inventor Colombiano 2026</h1>
+  <div class="meta">
+    Ponderación activa: Ambiental ${p.amb}% / Social ${p.soc}% / Económico-Tecnológico ${p.eco}%<br>
+    Jurados evaluadores: ${ST.jurados.join(', ')}<br>
+    Fecha de exportación: ${fecha}
+  </div>`;
+
+  CATS.forEach(cat=>{
+    const rows=INV[cat.id].map(inv=>{
+      const scores=ST.jurados.map(j=>sc(getV(j,cat.id,inv.id)));
+      const valid=scores.filter(s=>s>0);
+      const avg=valid.length?(valid.reduce((a,b)=>a+b,0)/valid.length).toFixed(1):'';
+      return {inv,scores,avg:+avg||0,avgStr:avg||'—'};
+    }).sort((a,b)=>b.avg-a.avg);
+    const maxAvg=Math.max(...rows.map(r=>r.avg));
+
+    html+=`<h2>${cat.nom}</h2>`;
+    if(rows[0].avg>0){
+      html+=`<div class="summary">🏆 Ganador provisional: <strong>${rows[0].inv.t}</strong> — ${rows[0].inv.e} · Promedio: ${rows[0].avgStr} / 100</div>`;
+    }
+    html+=`<table><thead><tr>
+      <th style="width:5%">Rank</th>
+      <th style="width:32%">Invención</th>
+      <th style="width:20%">Entidad</th>
+      ${ST.jurados.map(j=>`<th class="num" style="width:${Math.floor(30/ST.jurados.length)}%">${j}</th>`).join('')}
+      <th class="num" style="width:8%">Promedio</th>
+    </tr></thead><tbody>`;
+    rows.forEach(({inv,scores,avgStr,avg})=>{
+      const isW=avg===maxAvg&&avg>0;
+      html+=`<tr class="${isW?'winner-row':''}">
+        <td class="num">#${inv.r}</td>
+        <td>${inv.t}</td>
+        <td>${inv.e}</td>
+        ${scores.map(s=>`<td class="num">${s>0?s:'—'}</td>`).join('')}
+        <td class="num ${isW?'avg-high':''}">${avgStr}</td>
+      </tr>`;
+    });
+    html+='</tbody></table>';
+  });
+
+  html+=`<div class="footer">Sistema de evaluación PNIC 2026 · Generado el ${fecha}</div>
+  <script>window.onload=function(){window.print();}<\/script>
+  </body></html>`;
+
+  const w=window.open('','_blank');
+  if(w){w.document.write(html);w.document.close();}
+  else{
+    const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=`PNIC_2026_Reporte_${new Date().toISOString().slice(0,10)}.html`;a.click();
+  }
+}
+
+function scrollPending(){
+  const card=document.querySelector('#vote-list .inv-card:not(.done)');
+  if(card){card.scrollIntoView({behavior:'smooth',block:'start'});card.classList.add('pulse');setTimeout(()=>card.classList.remove('pulse'),1200);} else {markSaved('Categoría completa');}
+}
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(ST,null,2)],{type:'application/json;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`PNIC_2026_Respaldo_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  markSaved('Respaldo descargado');
+}
+function importJSON(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      if(!data.jurados||!data.pond||!data.votos)throw new Error('Formato inválido');
+      ST=data;saveST();markSaved('Respaldo cargado');renderExport();updateHdrPond();
+    }catch(e){alert('No se pudo cargar el respaldo. Verifica que sea un JSON exportado por este sistema.');}
+  };
+  r.readAsText(file);
+}
+loadST().then(()=>{renderHome();updateHdrPond();});
+</script>
+
+</body>
+</html>
