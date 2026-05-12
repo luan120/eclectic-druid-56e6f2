@@ -46,6 +46,9 @@ body{font-family:var(--font-sans)}
 .hdr-title{font-size:14px;font-weight:500;color:var(--color-text-primary)}
 .hdr-sub{font-size:11px;color:var(--color-text-secondary)}
 .hdr-btns{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.sync-pill{font-size:11px;padding:4px 9px;border-radius:99px;background:#E1F5EE;color:#0F6E56;border:0.5px solid #B8E5D5;white-space:nowrap}
+.sync-pill.off{background:#FAEEDA;color:#633806;border-color:#EFCA8A}
+.sync-pill.err{background:#FCEBEB;color:#A32D2D;border-color:#F09595}
 .btn{padding:6px 12px;font-size:12px;font-weight:500;border-radius:var(--border-radius-md);cursor:pointer;font-family:var(--font-sans);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);display:inline-flex;align-items:center;gap:4px;transition:background .12s;white-space:nowrap}
 .btn:hover{background:var(--color-background-secondary)}
 .btn-green{background:#1D9E75;color:#fff;border-color:#1D9E75}
@@ -112,6 +115,7 @@ body{font-family:var(--font-sans)}
     <div class="hdr-title">Premio Nacional al Inventor 2026</div>
     <div class="hdr-sub" id="hdr-pond"></div>
   </div>
+  <div class="sync-pill off" id="sync-status">Sincronizando...</div>
   <div class="hdr-btns">
     <button class="btn" onclick="go('config')"><i class="ti ti-settings" aria-hidden="true"></i> Config</button>
     <button class="btn" onclick="go('qr')"><i class="ti ti-qrcode" aria-hidden="true"></i> QR</button>
@@ -235,7 +239,7 @@ body{font-family:var(--font-sans)}
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
     <button class="btn" onclick="go('home')"><i class="ti ti-arrow-left" aria-hidden="true"></i> Inicio</button>
     <div style="font-size:14px;font-weight:500;color:var(--color-text-primary)">Vista de deliberación</div>
-    <button class="btn" onclick="renderDelib()"><i class="ti ti-refresh" aria-hidden="true"></i> Actualizar</button>
+    <button class="btn" onclick="refreshOnline().then(renderDelib)"><i class="ti ti-refresh" aria-hidden="true"></i> Actualizar</button>
   </div>
   <div class="metric-row" id="delib-metrics"></div>
   <div class="slabel">Categoría</div>
@@ -370,6 +374,9 @@ let qrGenerated=false;
 
 const STORAGE_KEY='pnic2026v3';
 let saveTimer=null;
+let syncTimer=null;
+let lastSyncPayload='';
+let onlineReady=false;
 function markSaved(msg='Guardado automáticamente'){
   const t=document.getElementById('toast');
   if(!t)return;
@@ -378,22 +385,82 @@ function markSaved(msg='Guardado automáticamente'){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>t.classList.remove('show'),1400);
 }
+function setSyncStatus(text, mode='ok'){
+  const el=document.getElementById('sync-status');
+  if(!el)return;
+  el.textContent=text;
+  el.classList.toggle('off',mode==='off');
+  el.classList.toggle('err',mode==='err');
+}
 async function loadST(){
+  setSyncStatus('Cargando en línea...','off');
   try{
-    if(window.storage){
-      const r=await window.storage.get(STORAGE_KEY);
-      if(r&&r.value){ST=JSON.parse(r.value);return;}
+    const r=await fetch('/api/results',{cache:'no-store'});
+    if(r.ok){
+      const data=await r.json();
+      if(data&&data.jurados&&data.pond&&data.votos){
+        ST={...ST,...data,cur:null,cat:null};
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(ST));
+        lastSyncPayload=JSON.stringify(ST);
+        onlineReady=true;
+        setSyncStatus('En línea','ok');
+        return;
+      }
     }
   }catch(e){}
   try{
     const v=localStorage.getItem(STORAGE_KEY);
     if(v)ST=JSON.parse(v);
   }catch(e){}
+  setSyncStatus('Modo local','err');
 }
 async function saveST(){
   const payload=JSON.stringify(ST);
   try{localStorage.setItem(STORAGE_KEY,payload);}catch(e){}
-  try{if(window.storage)await window.storage.set(STORAGE_KEY,payload);}catch(e){}
+  queueOnlineSave();
+}
+function queueOnlineSave(){
+  clearTimeout(syncTimer);
+  setSyncStatus('Guardando...','off');
+  syncTimer=setTimeout(saveOnline,450);
+}
+async function saveOnline(){
+  const payload=JSON.stringify(ST);
+  if(payload===lastSyncPayload&&onlineReady){setSyncStatus('En línea','ok');return;}
+  try{
+    const r=await fetch('/api/results',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:payload
+    });
+    if(!r.ok)throw new Error('sync failed');
+    const data=await r.json();
+    if(data.state){
+      ST={...ST,...data.state,cur:ST.cur,cat:ST.cat};
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(ST));
+    }
+    lastSyncPayload=JSON.stringify(ST);
+    onlineReady=true;
+    setSyncStatus('En línea','ok');
+  }catch(e){
+    setSyncStatus('Pendiente de sincronizar','err');
+  }
+}
+async function refreshOnline(){
+  try{
+    const r=await fetch('/api/results',{cache:'no-store'});
+    if(!r.ok)throw new Error('refresh failed');
+    const data=await r.json();
+    if(data&&data.jurados&&data.pond&&data.votos){
+      ST={...ST,...data,cur:ST.cur,cat:ST.cat};
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(ST));
+      lastSyncPayload=JSON.stringify(ST);
+      onlineReady=true;
+      setSyncStatus('En línea','ok');
+    }
+  }catch(e){
+    setSyncStatus('Modo local','err');
+  }
 }
 
 function sc(v){
@@ -419,10 +486,10 @@ function go(s){
   document.getElementById('s-'+s).classList.add('on');
   if(s==='home'){renderHome();updateHdrPond();}
   if(s==='cats')renderCats();
-  if(s==='delib')renderDelib();
+  if(s==='delib')refreshOnline().then(renderDelib);
   if(s==='qr')renderQR();
   if(s==='config')renderConfig();
-  if(s==='export'){renderExport();}
+  if(s==='export'){refreshOnline().then(renderExport);}
 }
 
 function updateHdrPond(){
@@ -699,9 +766,12 @@ function cfgAddJurado(){
   renderJuradosEdit();
 }
 
-function resetVotos(){
+async function resetVotos(){
   if(!confirm('¿Eliminar TODOS los votos? Esta acción no se puede deshacer.'))return;
-  ST.votos={};saveST();alert('Votos eliminados correctamente.');
+  ST.votos={};
+  saveST();
+  try{await fetch('/api/results',{method:'DELETE'});setSyncStatus('En línea','ok');}catch(e){setSyncStatus('Pendiente de sincronizar','err');}
+  alert('Votos eliminados correctamente.');
 }
 
 function toggleAdd(){
